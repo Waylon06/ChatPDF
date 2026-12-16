@@ -69,4 +69,4 @@ streamlit run app.py
 
 ## Author
 
-Waylon Wong — full-stack developer moving into AI application engineering.
+Waylon Wang — full-stack developer moving into AI application engineering.
