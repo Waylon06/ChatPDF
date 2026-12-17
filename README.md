@@ -30,7 +30,7 @@ This is a retrieval-augmented generation (RAG) pipeline: instead of asking the m
 - PDF upload and text extraction
 - Semantic search over document chunks (not just keyword matching)
 - Answers grounded in retrieved context, with source chunks displayed for transparency
-- Works with Hugging Face Inference API / OpenAI-compatible endpoints
+- Works with DeepSeek API (OpenAI-compatible)
 
 ## Tech Stack
 
@@ -40,28 +40,27 @@ This is a retrieval-augmented generation (RAG) pipeline: instead of asking the m
 | PDF parsing | pdfplumber |
 | Embeddings | SentenceTransformers |
 | Vector search | FAISS |
-| LLM | Hugging Face Inference API / OpenAI SDK |
+| LLM | DeepSeek API (deepseek-flash) / OpenAI SDK |
+| Package manager | uv |
 
 ## Quick Start
 
 ```bash
 git clone https://github.com/Waylon06/ChatPDF.git
 cd ChatPDF
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+uv sync
 ```
 
-Create a `.env` file with your API key:
+Create a `.env` file with your DeepSeek API key (get one at platform.deepseek.com):
 
 ```env
-HUGGING_FACE_API_KEY=your_key_here
+DEEPSEEK_API_KEY=your_deepseek_api_key
 ```
 
 Run:
 
 ```bash
-streamlit run app.py
+uv run streamlit run app.py
 ```
 
 ## Roadmap
@@ -105,20 +104,18 @@ Waylon Wang — full-stack developer moving into AI application engineering.
 - PDF 上传与文本提取
 - 文档分块语义搜索（不只是关键词匹配）
 - 回答基于检索上下文，并展示出处段落
-- 支持 Hugging Face Inference API / OpenAI 兼容接口
+- 使用 DeepSeek API（OpenAI 兼容接口）
 
 ### 快速开始
 
 ```bash
 git clone https://github.com/Waylon06/ChatPDF.git
 cd ChatPDF
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-streamlit run app.py
+uv sync
+uv run streamlit run app.py
 ```
 
-运行前在 `.env` 中配置 `HUGGING_FACE_API_KEY`。
+运行前在 `.env` 中配置 `DEEPSEEK_API_KEY`（在 platform.deepseek.com 申请）。
 
 ### 路线图
 
