@@ -47,9 +47,16 @@ def create_faiss_index(embeddings):
     index.add(np.array(embeddings))
     return index
 
+# HUGGING_FACE
+# client = OpenAI(
+#     api_key=os.getenv("HUGGING_FACE_API_KEY"),
+#     base_url="https://router.huggingface.co/v1"
+# )
+
+# DeepSeek
 client = OpenAI(
-    api_key=os.getenv("HUGGING_FACE_API_KEY"),
-    base_url="https://router.huggingface.co/v1"
+    api_key=os.getenv("DEEPSEEK_API_KEY"),
+    base_url="https://api.deepseek.com"
 )
 
 
@@ -88,7 +95,8 @@ if question and text:
     {question}
     """
     response = client.chat.completions.create(
-    model="Qwen/Qwen2.5-7B-Instruct",
+    # model="Qwen/Qwen2.5-7B-Instruct",
+    model="deepseek-chat",
     messages=[
         {
             "role": "user", 
