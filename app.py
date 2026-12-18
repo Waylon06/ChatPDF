@@ -1,3 +1,4 @@
+from pandas import cut
 import streamlit as st
 import pdfplumber
 from openai import OpenAI
@@ -6,14 +7,38 @@ import os
 from sentence_transformers import SentenceTransformer
 import faiss
 import numpy as np
+import re
 
 load_dotenv()
 
 # function to chunk the text into smaller pieces
-def chunk_text(text, chunk_size=500):
+def chunk_text(text, chunk_size=500, overlap=100):
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
     chunks = []
-    for i in range(0, len(text), chunk_size):
-        chunks.append(text[i:i+chunk_size])
+    start = 0
+    while start < len(text):
+        end = min(start + chunk_size, len(text))
+        if end < len(text):
+            window = text[start:end]
+            cut = max(
+                window.rfind("\n\n"),   # 段落边界优先
+                window.rfind(". "),     # 英文句号
+                window.rfind("。"),      # 中文句号
+                window.rfind("\n"),
+                window.rfind(" "),
+            )
+            if cut > chunk_size * 0.5:  # 边界太靠前就不吸附，避免切出碎块
+                end = start + cut + 1
+        chunk = text[start:end].strip()
+        if chunk:
+            chunks.append(chunk)
+        if end >= len(text):
+            break
+        # 下一块往回退 overlap 个字符，和上一块重叠
+        start = max(end - overlap, start + 1)
+        nxt = text.find(" ", start)     # 对齐到词边界，不从单词中间开始
+        if 0 <= nxt < end:
+            start = nxt + 1
     return chunks
 
 # load the model acvoid re-loading the model every time
