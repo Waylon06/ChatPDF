@@ -107,32 +107,39 @@ if question and text:
 
     question_embedding = embed_model.encode([question])
     distances, indices = index.search(np.array(question_embedding), k=3)
-    relevant_chunks = [chunks[i] for i in indices[0]]
 
-    prompt = f"""
-    Based on the PDF content below:
-    {' '.join(relevant_chunks)}
+    DISTANCE_THRESHOLD = 1.6  # 校准自 6 题实测: 文档内≤1.498, 文档外≥1.713
 
-    Answer this question:
-    {question}
-    """
-    response = client.chat.completions.create(
-    # model="Qwen/Qwen2.5-7B-Instruct",
-    model="deepseek-chat",
-    messages=[
-        {
-            "role": "user", 
-            "content": prompt
-        }
-    ],
-    )
-    answer = response.choices[0].message.content
+    best_distance = float(distances[0][0])
+    if best_distance > DISTANCE_THRESHOLD:
+        st.write("文档中未提及")
+    else:
+        relevant_chunks = [chunks[i] for i in indices[0]]
+        # 原来的 prompt + LLM 调用 + 显示答案，整体缩进到 else 里
 
-    st.write("Answer:")
-    st.write(answer)
-    # display the relevant chunks
-    with st.expander("View Source"):
-        for i in indices[0]:
-            st.write(f"Chunk {i}")
-            st.write(chunks[i])
-            st.write("---")
+        prompt = f"""
+        Based on the PDF content below:
+        {' '.join(relevant_chunks)}
+
+        Answer this question:
+        {question}
+        """
+        response = client.chat.completions.create(
+        # model="Qwen/Qwen2.5-7B-Instruct",
+        model="deepseek-chat",
+        messages=[
+            {
+                "role": "user", 
+                "content": prompt
+            }
+        ],
+        )
+        answer = response.choices[0].message.content
+
+        st.write("Answer:")
+        st.write(answer)
+        # display the relevant chunks
+        with st.expander("View Source"):
+            for rank, i in enumerate(indices[0]):
+                st.write(f"Chunk {i} · distance {distances[0][rank]:.3f}")
+                st.write(chunks[i])
