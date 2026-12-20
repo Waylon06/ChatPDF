@@ -1,4 +1,3 @@
-from pandas import cut
 import streamlit as st
 import pdfplumber
 from openai import OpenAI
@@ -21,12 +20,10 @@ def chunk_text(text, chunk_size=500, overlap=100):
         if end < len(text):
             window = text[start:end]
             cut = max(
-                window.rfind("\n\n"),   # 段落边界优先
-                window.rfind(". "),     # 英文句号
-                window.rfind("。"),      # 中文句号
-                window.rfind("\n"),
-                window.rfind(" "),
+                window.rfind("\n\n"), window.rfind(". "), window.rfind("。")
             )
+            if cut <= chunk_size * 0.5:
+                cut = max(window.rfind("\n"), window.rfind(" "))
             if cut > chunk_size * 0.5:  # 边界太靠前就不吸附，避免切出碎块
                 end = start + cut + 1
         chunk = text[start:end].strip()
