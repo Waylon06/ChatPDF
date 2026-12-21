@@ -66,22 +66,31 @@ embed_model = load_model()
 
 @st.cache_data
 def process_pdf(pages):
+    # Chunk page by page so every chunk keeps its page number.
+    # Each chunk is stored as a (page_num, text) tuple: metadata travels
+    # with the content, the same pattern as (idx, distance) in retrieval.
+    # Trade-off: overlap only applies within a page, not across pages.
     chunks = []
     for page_num, page_text in pages:
         for chunk in chunk_text(page_text):
             chunks.append((page_num, chunk))
+    # encode() only accepts text, so extract the text part of each tuple.
+    # `_` discards the page number here; it stays stored in `chunks`.
     embeddings = embed_model.encode([c for _, c in chunks])
     return chunks, embeddings
 
 
 @st.cache_data
 def extract_text_from_pdf(file):
+    # Return a list of (page_number, text) instead of one merged string:
+    # merging would throw away page numbers before chunking even starts.
     pages = []
     with pdfplumber.open(file) as pdf:
         for i, page in enumerate(pdf.pages):
             page_text = page.extract_text()
             if page_text:
-                pages.append((i+1, page_text))
+                # i counts from 0, page numbers count from 1.
+                pages.append((i + 1, page_text))
     return pages
 
 
@@ -108,21 +117,21 @@ client = OpenAI(
 
 upload_file = st.file_uploader("Upload a PDF", type="pdf")
 
-text = ""
+pages = []
 relevant_chunks = []
 if upload_file:
-    text = extract_text_from_pdf(upload_file)
+    pages = extract_text_from_pdf(upload_file)
     st.write("File uploaded successfully")
 
     st.write("PDF Preview:")
-    st.write(text[0][1][:1000])
+    st.write(pages[0][1][:1000])  # first page text preview
 
 question = st.text_input("Ask a question")
 if question:
     st.write("Your question:", question)
 
-if question and text:
-    chunks, chunk_embeddings = process_pdf(text)
+if question and pages:
+    chunks, chunk_embeddings = process_pdf(pages)
     index = create_faiss_index(chunk_embeddings)
 
     # Wrap the question in a list so encode returns shape (1, 384):
