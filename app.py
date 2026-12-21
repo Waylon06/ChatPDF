@@ -65,23 +65,24 @@ embed_model = load_model()
 
 
 @st.cache_data
-def process_pdf(text):
-    chunks = chunk_text(text)
-    # encode() turns text into vectors. A list in -> 2D array out,
-    # shape (num_chunks, 384), one row per chunk, same order as `chunks`.
-    embeddings = embed_model.encode(chunks)
+def process_pdf(pages):
+    chunks = []
+    for page_num, page_text in pages:
+        for chunk in chunk_text(page_text):
+            chunks.append((page_num, chunk))
+    embeddings = embed_model.encode([c for _, c in chunks])
     return chunks, embeddings
 
 
 @st.cache_data
 def extract_text_from_pdf(file):
+    pages = []
     with pdfplumber.open(file) as pdf:
-        all_text = ""
-        for page in pdf.pages:
+        for i, page in enumerate(pdf.pages):
             page_text = page.extract_text()
             if page_text:
-                all_text += page_text
-    return all_text
+                pages.append((i+1, page_text))
+    return pages
 
 
 @st.cache_resource
@@ -114,7 +115,7 @@ if upload_file:
     st.write("File uploaded successfully")
 
     st.write("PDF Preview:")
-    st.write(text[:1000])
+    st.write(text[0][1][:1000])
 
 question = st.text_input("Ask a question")
 if question:
@@ -172,7 +173,7 @@ if question and text:
                 break
             selected.append(pair)
 
-        relevant_chunks = [chunks[idx] for idx, _ in selected]
+        relevant_chunks = [chunks[idx][1] for idx, _ in selected]
 
         prompt = f"""
         Based on the PDF content below:
@@ -199,5 +200,6 @@ if question and text:
 
         with st.expander("View Source"):
             for idx, dist in selected:
-                st.write(f"Chunk {idx} · distance {dist:.3f}")
+                page, chunk_text_value = chunks[idx]
+                st.write(f"Page {page} · Chunk {idx} · distance {dist:.3f}")
                 st.write(chunks[idx])
