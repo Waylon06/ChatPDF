@@ -106,15 +106,31 @@ if question and text:
     index = create_faiss_index(chunk_embeddings)
 
     question_embedding = embed_model.encode([question])
-    distances, indices = index.search(np.array(question_embedding), k=3)
+    distances, indices = index.search(np.array(question_embedding), k=10)
 
     DISTANCE_THRESHOLD = 1.6  # 校准自 6 题实测: 文档内≤1.498, 文档外≥1.713
 
     best_distance = float(distances[0][0])
     if best_distance > DISTANCE_THRESHOLD:
-        st.write("文档中未提及")
+        st.write("No relevant information found in the PDF for your question.")
     else:
-        relevant_chunks = [chunks[i] for i in indices[0]]
+        selected = []   # 已选中的 chunk index
+        skipped = []    # 因相邻被跳过的 index
+
+        for rank, idx in enumerate(indices[0]):
+        # 判断 idx 是否和 selected 里任一 index 相差 1
+        # 不相邻 -> 加入 selected
+        # 相邻 -> 加入 skipped
+        # selected 满 3 个就 break
+        # 如果 selected 不够 3 个，从 skipped 里按顺序补
+            if len(selected) >= 3:
+                break
+            if any(abs(idx - s) == 1 for s, _ in selected):
+                skipped.append((idx, distances[0][rank]))
+            else:
+                selected.append((idx, distances[0][rank]))
+
+        relevant_chunks = [chunks[i] for i in selected]
         # 原来的 prompt + LLM 调用 + 显示答案，整体缩进到 else 里
 
         prompt = f"""
@@ -140,6 +156,6 @@ if question and text:
         st.write(answer)
         # display the relevant chunks
         with st.expander("View Source"):
-            for rank, i in enumerate(indices[0]):
+            for rank, i in enumerate(selected):
                 st.write(f"Chunk {i} · distance {distances[0][rank]:.3f}")
                 st.write(chunks[i])
