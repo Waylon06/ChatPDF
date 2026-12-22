@@ -211,4 +211,4 @@ if question and pages:
             for idx, dist in selected:
                 page, chunk_text_value = chunks[idx]
                 st.write(f"Page {page} · Chunk {idx} · distance {dist:.3f}")
-                st.write(chunks[idx])
+                st.write(chunk_text_value)
