@@ -1,0 +1,40 @@
+# Retrieval Evaluation Results
+
+Baseline established 2026-12-23. Document: Attention Is All You Need (NIPS 2017).
+Config: all-MiniLM-L6-v2, chunk 500 / overlap 100, per-page chunking,
+top-10 candidates -> adjacent dedup -> top-3, distance threshold 1.6.
+Run: `uv run python eval.py NIPS-2017-attention-is-all-you-need-Paper.pdf`
+
+## Baseline (MiniLM, threshold 1.6)
+
+| Question | Expected | Top-3 pages | Best distance | Hit |
+|---|---|---|---|---|
+| purpose of this paper | 1, 2 | 10, 8, 2 | 1.548 | yes |
+| multi-head attention | 4, 5 | 5, 4, 2 | 0.838 | yes |
+| encoder layers | 2 | 2, 3, 5 | 0.746 | yes |
+| positional encoding | 5, 6 | 3, 2, 2 | 0.800 | **no** |
+| scaled dot-product / sqrt(d_k) | 4 | 4, 6, 6 | 0.789 | yes |
+| training data | 7 | 7, 9, 8 | 1.147 | yes |
+| BLEU score | 1, 8 | 2, 8, 1 | 1.347 | yes |
+| capital of France (out) | - | - | 1.775 | refused |
+| cook fried rice (out) | - | - | 1.692 | refused |
+| World Cup 2022 (out) | - | - | 1.779 | refused |
+
+Hit@3: 6/7 = 86%. Refusal accuracy: 3/3. False refusals: 0.
+
+Notes:
+- Positional encoding is the only miss: retrieval returns architecture
+  chunks (pages 3, 2, 2) instead of section 3.5 (pages 5-6).
+- Purpose question is closest to the threshold: best 1.548 vs 1.6,
+  margin only 0.05. In-doc max 1.548, out-of-doc min 1.692.
+- Sanity check: threshold temporarily set to 1.0 -> false refusals
+  rose to 3 (purpose, training data, BLEU), as expected. Restored to 1.6.
+
+## Earlier experiment: bge-small-en-v1.5 (2026-12-22, reverted)
+
+Best distances on 6 calibration questions, no prefix / with query prefix:
+purpose 0.845 / 0.918, multi-head 0.403, encoder layers 0.432,
+capital of France 0.947, fried rice 1.061, World Cup 0.806 / 0.824.
+Ranking improved (abstract entered top-3) but in/out distances overlap
+(World Cup closer than purpose), so threshold refusal breaks.
+Reverted to MiniLM. Revisit only with LLM-based refusal.
