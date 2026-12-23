@@ -1,3 +1,10 @@
+"""Retrieval evaluation: measures retrieval quality without calling the LLM.
+
+The LLM's answer mixes generation quality, so it cannot show whether a
+retrieval change helped. Evaluating retrieval alone isolates the variable,
+is comparable across parameter changes, and costs no API tokens.
+Run: uv run python eval.py <paper.pdf>
+"""
 import sys
 from rag import (
     DISTANCE_THRESHOLD,
@@ -7,6 +14,9 @@ from rag import (
     process_pdf,
 )
 
+# Expected pages verified against the PDF itself. A list, because some
+# answers span pages or appear in more than one place; hitting any one
+# of them counts. None = out-of-document question, expected to be refused.
 QUESTIONS = [
     {"q": "what is the purpose of this paper", "expected_page": [1, 2]},
     {"q": "what is multi-head attention", "expected_page": [4, 5]},
@@ -21,6 +31,10 @@ QUESTIONS = [
 ]
 
 def retrieve(question, chunks, index):
+    # Same logic as app.py: top-10 candidates, drop chunks adjacent to an
+    # already-selected one (overlap makes neighbours near-duplicates),
+    # backfill from skipped if fewer than 3 remain.
+    # TODO: extract this into rag.py so app and eval share one copy.
     q_emb = embed_model.encode([question])
     distances, indices = index.search(q_emb, k=10)
     selected, skipped = [], []
@@ -38,12 +52,15 @@ def retrieve(question, chunks, index):
     return selected
 
 def main():
+    # sys.argv[1] is the PDF path from the command line.
     pdf_path = sys.argv[1]
     with open(pdf_path, "rb") as f:
         pages = extract_text_from_pdf(f)
     chunks, embeddings = process_pdf(pages)
     index = create_faiss_index(embeddings)
 
+    # Counters: hits/in_doc -> Hit@3; refusal_correct/out_doc -> refusal
+    # accuracy; false_refusals -> in-document questions wrongly refused.
     hits = 0
     in_doc = 0
     refusal_correct = 0
@@ -52,7 +69,9 @@ def main():
 
     for item in QUESTIONS:
         selected = retrieve(item["q"], chunks, index)
+        # Page number of each selected chunk; chunks[idx] is (page, text).
         top_pages = [chunks[idx][0] for idx, _ in selected]
+        # Refusal is decided by the single closest chunk, same as app.py.
         best = selected[0][1]
         expected = item["expected_page"]
         if expected is None:
@@ -62,6 +81,7 @@ def main():
             print(f"OUT  best={best:.3f} refused={ok}  {item['q']}")
         else:
             in_doc += 1
+            # Hit if any expected page appears in the top-3 pages.
             hit = any(p in top_pages for p in expected)
             hits += hit
             if best > DISTANCE_THRESHOLD:

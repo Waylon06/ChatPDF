@@ -4,11 +4,13 @@ from sentence_transformers import SentenceTransformer
 import numpy as np
 import re
 
-# Calibrated on 6 test questions: in-document best distance <= 1.498,
-    # out-of-document >= 1.713. Above the threshold we refuse before
-    # calling the LLM, so it cannot answer from its own knowledge.
-    # Note: the threshold depends on the embedding model's vector scale
-    # (normalized vectors -> squared L2 in [0, 4]), not on the content.
+# Calibrated on test questions (see eval_results.md): in-document best
+# distance <= 1.548, out-of-document >= 1.692. Above the threshold we
+# refuse before calling the LLM, so it cannot answer from its own
+# knowledge. Note: the threshold depends on the embedding model's vector
+# scale (normalized vectors -> squared L2 in [0, 4]), not on the content.
+# bge-small was tried and reverted: its in/out distances overlap, so no
+# threshold separates them (details in eval_results.md).
 DISTANCE_THRESHOLD = 1.6
 
 

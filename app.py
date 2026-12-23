@@ -16,13 +16,11 @@ from rag import (
 load_dotenv()
 
 
-# Loading a model reads its trained weights from disk into memory (inference,
-# not training). cache_resource keeps one shared copy for the whole session,
-# so Streamlit reruns do not reload it on every interaction.
-
-
+# Retrieval logic lives in rag.py (shared with eval.py); this file is
+# only the Streamlit UI plus the LLM call. Importing rag loads the
+# embedding model once (inference, not training).
 # DeepSeek is the generation model (text in, text out).
-# The embedding model above only retrieves; the LLM only answers.
+# The embedding model only retrieves; the LLM only answers.
 client = OpenAI(
     api_key=os.getenv("DEEPSEEK_API_KEY"),
     base_url="https://api.deepseek.com",
