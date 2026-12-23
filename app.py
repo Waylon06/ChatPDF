@@ -51,8 +51,8 @@ if question and pages:
     # search returns a tuple of two parallel 2D arrays, shape (1, k):
     # distances[0][rank] is the distance of chunk indices[0][rank].
     # The [0] peels off the outer layer (one row per query; we have one query).
-    # Retrieve top-10 candidates, not top-3, so deduplication below
-    # still has enough candidates to fill 3 slots.
+    # Retrieve top-10 candidates, not top-5, so deduplication below
+    # still has enough candidates to fill 5 slots.
     distances, indices = index.search(np.array(question_embedding), k=10)
 
     

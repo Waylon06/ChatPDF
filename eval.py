@@ -33,7 +33,8 @@ QUESTIONS = [
 def retrieve(question, chunks, index):
     # Same logic as app.py: top-10 candidates, drop chunks adjacent to an
     # already-selected one (overlap makes neighbours near-duplicates),
-    # backfill from skipped if fewer than 3 remain.
+    # backfill from skipped if fewer than 5 remain.
+    # Returns top-5 (was top-3; see eval_results.md Experiment 1).
     # TODO: extract this into rag.py so app and eval share one copy.
     q_emb = embed_model.encode([question])
     distances, indices = index.search(q_emb, k=10)
@@ -46,7 +47,7 @@ def retrieve(question, chunks, index):
         else:
             selected.append((idx, distances[0][rank]))
     for pair in skipped:
-        if len(selected) >= 3:
+        if len(selected) >= 5:
             break
         selected.append(pair)
     return selected
@@ -59,7 +60,7 @@ def main():
     chunks, embeddings = process_pdf(pages)
     index = create_faiss_index(embeddings)
 
-    # Counters: hits/in_doc -> Hit@3; refusal_correct/out_doc -> refusal
+    # Counters: hits/in_doc -> Hit@5; refusal_correct/out_doc -> refusal
     # accuracy; false_refusals -> in-document questions wrongly refused.
     hits = 0
     in_doc = 0
@@ -81,7 +82,7 @@ def main():
             print(f"OUT  best={best:.3f} refused={ok}  {item['q']}")
         else:
             in_doc += 1
-            # Hit if any expected page appears in the top-3 pages.
+            # Hit if any expected page appears in the top-5 pages.
             hit = any(p in top_pages for p in expected)
             hits += hit
             if best > DISTANCE_THRESHOLD:
