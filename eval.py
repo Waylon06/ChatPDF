@@ -9,7 +9,6 @@ import sys
 from rag import (
     DISTANCE_THRESHOLD,
     create_faiss_index,
-    embed_model,
     extract_text_from_pdf,
     process_pdf,
     retrieve

@@ -14,26 +14,6 @@ import re
 DISTANCE_THRESHOLD = 1.6
 
 
-def retrieve(question, chunks, index, top_k=5):
-    # Top-10 candidates, drop chunks adjacent to an already-selected
-    # one (overlap makes neighbours near-duplicates), backfill from
-    # skipped if fewer than top_k remain.
-    q_emb = embed_model.encode([question])
-    distances, indices = index.search(q_emb, k=10)
-    selected, skipped = [], []
-    for rank, idx in enumerate(indices[0]):
-        if len(selected) >= top_k:
-            break
-        if any(abs(idx - s) == 1 for s, _ in selected):
-            skipped.append((idx, distances[0][rank]))
-        else:
-            selected.append((idx, distances[0][rank]))
-    for pair in skipped:
-        if len(selected) >= top_k:
-            break
-        selected.append(pair)
-    return selected
-
 
 def chunk_text(text, chunk_size=500, overlap=100):
     """Split text into overlapping chunks, snapping cuts to sentence boundaries.
@@ -121,3 +101,22 @@ def create_faiss_index(embeddings):
     index.add(np.array(embeddings))
     return index
 
+def retrieve(question, chunks, index, top_k=5):
+    # Top-10 candidates, drop chunks adjacent to an already-selected
+    # one (overlap makes neighbours near-duplicates), backfill from
+    # skipped if fewer than top_k remain.
+    q_emb = embed_model.encode([question])
+    distances, indices = index.search(q_emb, k=10)
+    selected, skipped = [], []
+    for rank, idx in enumerate(indices[0]):
+        if len(selected) >= top_k:
+            break
+        if any(abs(idx - s) == 1 for s, _ in selected):
+            skipped.append((idx, distances[0][rank]))
+        else:
+            selected.append((idx, distances[0][rank]))
+    for pair in skipped:
+        if len(selected) >= top_k:
+            break
+        selected.append(pair)
+    return selected
