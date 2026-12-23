@@ -2,15 +2,14 @@ import streamlit as st
 from openai import OpenAI
 from dotenv import load_dotenv
 import os
-import numpy as np
 
 
 from rag import (
     DISTANCE_THRESHOLD,
     create_faiss_index,
-    embed_model,
     extract_text_from_pdf,
     process_pdf,
+    retrieve
 )
 
 load_dotenv()
@@ -44,48 +43,12 @@ if question and pages:
     chunks, chunk_embeddings = process_pdf(pages)
     index = create_faiss_index(chunk_embeddings)
 
-    # Wrap the question in a list so encode returns shape (1, 384):
-    # FAISS search expects 2D input because it supports batch queries.
-    question_embedding = embed_model.encode([question])
+    selected = retrieve(question, chunks, index)
 
-    # search returns a tuple of two parallel 2D arrays, shape (1, k):
-    # distances[0][rank] is the distance of chunk indices[0][rank].
-    # The [0] peels off the outer layer (one row per query; we have one query).
-    # Retrieve top-10 candidates, not top-5, so deduplication below
-    # still has enough candidates to fill 5 slots.
-    distances, indices = index.search(np.array(question_embedding), k=10)
-
-    
-
-    best_distance = float(distances[0][0])
+    best_distance = float(selected[0][1]) if selected else float('inf')
     if best_distance > DISTANCE_THRESHOLD:
         st.write("No relevant information found in the PDF for your question.")
     else:
-        # Overlapping chunks are near-duplicates, so adjacent chunks often
-        # crowd the top-k and waste slots. Keep at most one of any adjacent
-        # pair. Each entry is an (idx, distance) pair: the distance must
-        # travel with the idx, because after filtering, positions in
-        # `selected` no longer match positions in distances[0].
-        selected = []
-        skipped = []
-
-        # enumerate gives (rank, idx): rank is the position in the top-10,
-        # idx is the chunk id. distances[0][rank] is that chunk's distance.
-        for rank, idx in enumerate(indices[0]):
-            if len(selected) >= 5:
-                break
-            # Adjacent = chunk ids differ by 1 (ids follow document order).
-            # `_` is a throwaway name for the distance we do not need here.
-            if any(abs(idx - s) == 1 for s, _ in selected):
-                skipped.append((idx, distances[0][rank]))
-            else:
-                selected.append((idx, distances[0][rank]))
-
-        # Backfill from skipped if deduplication left fewer than 5.
-        for pair in skipped:
-            if len(selected) >= 5:
-                break
-            selected.append(pair)
 
         relevant_chunks = [chunks[idx][1] for idx, _ in selected]
 

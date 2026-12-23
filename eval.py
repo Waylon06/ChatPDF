@@ -12,6 +12,7 @@ from rag import (
     embed_model,
     extract_text_from_pdf,
     process_pdf,
+    retrieve
 )
 
 # Expected pages verified against the PDF itself. A list, because some
@@ -29,28 +30,6 @@ QUESTIONS = [
     {"q": "how to cook fried rice", "expected_page": None},
     {"q": "who won the World Cup 2022", "expected_page": None},
 ]
-
-def retrieve(question, chunks, index):
-    # Same logic as app.py: top-10 candidates, drop chunks adjacent to an
-    # already-selected one (overlap makes neighbours near-duplicates),
-    # backfill from skipped if fewer than 5 remain.
-    # Returns top-5 (was top-3; see eval_results.md Experiment 1).
-    # TODO: extract this into rag.py so app and eval share one copy.
-    q_emb = embed_model.encode([question])
-    distances, indices = index.search(q_emb, k=10)
-    selected, skipped = [], []
-    for rank, idx in enumerate(indices[0]):
-        if len(selected) >= 5:
-            break
-        if any(abs(idx - s) == 1 for s, _ in selected):
-            skipped.append((idx, distances[0][rank]))
-        else:
-            selected.append((idx, distances[0][rank]))
-    for pair in skipped:
-        if len(selected) >= 5:
-            break
-        selected.append(pair)
-    return selected
 
 def main():
     # sys.argv[1] is the PDF path from the command line.
