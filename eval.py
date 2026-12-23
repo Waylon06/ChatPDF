@@ -39,7 +39,7 @@ def retrieve(question, chunks, index):
     distances, indices = index.search(q_emb, k=10)
     selected, skipped = [], []
     for rank, idx in enumerate(indices[0]):
-        if len(selected) >= 3:
+        if len(selected) >= 5:
             break
         if any(abs(idx - s) == 1 for s, _ in selected):
             skipped.append((idx, distances[0][rank]))
@@ -88,7 +88,7 @@ def main():
                 false_refusals += 1
             print(f"IN   expected p{expected} top={top_pages} best={best:.3f} hit={hit}  {item['q']}")
 
-    print(f"\nHit@3: {hits}/{in_doc} = {hits/in_doc:.0%}")
+    print(f"\nHit@5: {hits}/{in_doc} = {hits/in_doc:.0%}")
     print(f"Refusal accuracy: {refusal_correct}/{out_doc}")
     print(f"False refusals: {false_refusals}")
 

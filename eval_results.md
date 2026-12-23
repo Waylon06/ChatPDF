@@ -13,6 +13,7 @@ Run: `uv run python eval.py NIPS-2017-attention-is-all-you-need-Paper.pdf`
 | multi-head attention | 4, 5 | 5, 4, 2 | 0.838 | yes |
 | encoder layers | 2 | 2, 3, 5 | 0.746 | yes |
 | positional encoding | 5, 6 | 3, 2, 2 | 0.800 | **no** |
+
 | scaled dot-product / sqrt(d_k) | 4 | 4, 6, 6 | 0.789 | yes |
 | training data | 7 | 7, 9, 8 | 1.147 | yes |
 | BLEU score | 1, 8 | 2, 8, 1 | 1.347 | yes |
@@ -38,3 +39,26 @@ capital of France 0.947, fried rice 1.061, World Cup 0.806 / 0.824.
 Ranking improved (abstract entered top-3) but in/out distances overlap
 (World Cup closer than purpose), so threshold refusal breaks.
 Reverted to MiniLM. Revisit only with LLM-based refusal.
+
+## Experiment 1: top-3 → top-5 (2026-12-24)
+
+Diagnosis first: for "how does positional encoding work", the expected
+pages [5, 6] were in the top-10 candidates but ranked 5th, 7th and 8th
+(chunk 32 dist 1.076, chunk 33 dist 1.132, chunk 38 dist 1.191).
+The top-3 were pages [3, 2, 2] — structure paragraphs that mention
+positional encoding in passing. Semantic retrieval cannot distinguish
+"mentions" from "explains": section 3.5 (p5–6) is full of formulas and
+sinusoids, so its embedding sits farther from the question.
+
+Change: return top-5 chunks instead of top-3 (candidate pool stays
+top-10, dedup and threshold unchanged). One variable only.
+
+Result: Hit@5 7/7 = 100% (baseline Hit@3 6/7 = 86%; note the metric
+changed, so the two numbers are not directly comparable), refusal
+accuracy 3/3, false refusals 0.
+
+Decision: keep top-5. Trade-off: prompt grows from ~1500 to ~2500
+characters (+67% context tokens) and the extra chunks are less
+relevant, which may add noise to answers. Retrieval eval cannot
+measure that cost; it needs answer-quality evaluation later. At the
+current scale, having the correct chunk in context matters more.

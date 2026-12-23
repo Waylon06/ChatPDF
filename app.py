@@ -33,7 +33,6 @@ relevant_chunks = []
 if upload_file:
     pages = extract_text_from_pdf(upload_file)
     st.write("File uploaded successfully")
-
     st.write("PDF Preview:")
     st.write(pages[0][1][:1000])  # first page text preview
 
@@ -73,7 +72,7 @@ if question and pages:
         # enumerate gives (rank, idx): rank is the position in the top-10,
         # idx is the chunk id. distances[0][rank] is that chunk's distance.
         for rank, idx in enumerate(indices[0]):
-            if len(selected) >= 3:
+            if len(selected) >= 5:
                 break
             # Adjacent = chunk ids differ by 1 (ids follow document order).
             # `_` is a throwaway name for the distance we do not need here.
@@ -82,9 +81,9 @@ if question and pages:
             else:
                 selected.append((idx, distances[0][rank]))
 
-        # Backfill from skipped if deduplication left fewer than 3.
+        # Backfill from skipped if deduplication left fewer than 5.
         for pair in skipped:
-            if len(selected) >= 3:
+            if len(selected) >= 5:
                 break
             selected.append(pair)
 
