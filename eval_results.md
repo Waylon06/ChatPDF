@@ -62,3 +62,11 @@ characters (+67% context tokens) and the extra chunks are less
 relevant, which may add noise to answers. Retrieval eval cannot
 measure that cost; it needs answer-quality evaluation later. At the
 current scale, having the correct chunk in context matters more.
+
+## Experiment 2: chunk size 500 -> 300 (rejected)
+Hypothesis: smaller chunks concentrate the abstract/introduction content
+and push reference-list noise out of the top-5.
+Result: Hit@5 6/7 (purpose missed entirely, top-5 all references/
+acknowledgements), refusal 2/3 (France 1.594 < 1.6, no longer refused).
+Smaller chunks made reference chunks purer title lists, which match
+"purpose of this paper" topically even better. Rolled back to 500/100.

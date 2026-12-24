@@ -64,6 +64,13 @@ def main():
     chunks, embeddings = process_pdf(pages)
     index = create_faiss_index(embeddings)
 
+    selected = retrieve("what is the purpose of this paper", chunks, index)
+    for idx, dist in selected:
+        page, text = chunks[idx]
+        print(f"[p.{page}] chunk {idx} dist {dist:.3f}")
+        print(text[:200])
+        print("---")
+
     lines = [
         "# Answer quality check (manual)",
         "",
