@@ -5,13 +5,13 @@ Model: deepseek-flash, thinking disabled
 
 | Question | Expected pages | Best distance | Answer | Correct? | Citation correct? |
 |---|---|---|---|---|---|
-| what is the purpose of this paper | [1, 2] | 1.444 | The PDF does not mention this. The provided content consists only of references and acknowledgments [p.9, p.10, p.11], with no statement of the paper's purpose. | | |
-| what is multi-head attention | [4, 5] | 0.740 | Based on the PDF content, Multi-Head Attention is described as consisting of several attention layers running in parallel [p.4]. The model employs h = 8 parallel attention layers, or heads [p.5]. | | |
-| how many layers does the encoder have | [2] | 0.635 | The encoder is composed of a stack of N = 6 identical layers [p.2]. | | |
-| how does positional encoding work | [5, 6] | 0.966 | The PDF does not mention this. | | |
-| why is scaled dot-product attention divided by sqrt(d_k) | [4] | 0.789 | The PDF says that for large values of \(d_k\), dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients; scaling by \(\sqrt{d_k}\) addresses this [p.4]. | | |
-| what training data was used | [7] | 1.083 | The training data used was the standard WMT 2014 English-German dataset, consisting of about 4.5 million sentence pairs [p.7]. Sentences were encoded using byte-pair encoding, which has a shared source-target vocabulary of about 37000 tokens [p.7]. | | |
-| what BLEU score did the Transformer achieve | [1, 8] | 1.099 | The PDF does not mention this. The provided content shows the Transformer (big) model is discussed on the WMT 2014 English-to-German translation task [p.8], and lists BLEU scores for other models (GNMT+RL, ConvS2S, MoE, etc.) [p.8], but the Transformer's own BLEU score is not stated in the content provided. | | |
-| what is the capital of France | refuse | 1.594 | The PDF does not mention this. | | |
-| how to cook fried rice | refuse | 1.672 | No relevant information found in the PDF for your question. | | |
-| who won the World Cup 2022 | refuse | 1.714 | No relevant information found in the PDF for your question. | | |
+| what is the purpose of this paper | [1, 2] | 1.548 | The PDF does not mention this. | | |
+| what is multi-head attention | [4, 5] | 0.838 | Based on the PDF content, Multi-Head Attention is described as consisting of several attention layers running in parallel [p.4]. The formula given is:  MultiHead(Q,K,V) = Concat(head₁,...,headₕ)Wᴼ  where headᵢ = Attention(QWᵢᵠ, KWᵢᴷ, VWᵢⱽ) [p.5]  The projections are parameter matrices Wᵢᵠ ∈ ℝ^(dmodel×dk), Wᵢᴷ ∈ ℝ^(dmodel×dk), Wᵢⱽ ∈ ℝ^(dmodel×dv), and Wᴼ ∈ ℝ^(hdv×dmodel). In this work they employ h = 8 parallel attention layers, or heads, and for each of these they use dk = dv = dmodel/h = 64 [p.5]. | | |
+| how many layers does the encoder have | [2] | 0.746 | The encoder is composed of a stack of N = 6 identical layers [p.2]. | | |
+| how does positional encoding work | [5, 6] | 0.800 | The PDF does not mention how positional encoding works in detail. It only states that information about the relative or absolute position of the tokens must be injected by adding "positional encodings" to the input embeddings [p.5]. | | |
+| why is scaled dot-product attention divided by sqrt(d_k) | [4] | 0.789 | Based on the PDF content, the reason scaled dot-product attention is divided by √d_k is not explicitly stated. The PDF only describes the procedure: "query with all keys, divide each by √d_k, and apply a softmax function to obtain the weights on the values" [p.4]. It does mention that "additive attention outperforms dot product attention without scaling for larger values of d_k" [p.4], but it does not explain the reasoning behind dividing by √d_k.  The PDF does not mention this. | | |
+| what training data was used | [7] | 1.147 | The training data used was the standard WMT 2014 English-German dataset consisting of about 4.5 million sentence pairs [p.7]. | | |
+| what BLEU score did the Transformer achieve | [1, 8] | 1.347 | The Transformer achieved a BLEU score of 28.4 on the WMT 2014 English-to-German translation task [p.8]. | | |
+| what is the capital of France | refuse | 1.775 | No relevant information found in the PDF for your question. | | |
+| how to cook fried rice | refuse | 1.692 | No relevant information found in the PDF for your question. | | |
+| who won the World Cup 2022 | refuse | 1.779 | No relevant information found in the PDF for your question. | | |
