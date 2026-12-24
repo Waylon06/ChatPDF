@@ -1,127 +1,84 @@
-# ChatPDF — AI Document Q&A with RAG
+# ChatPDF
 
-[English](#english) | [中文](#中文)
+Upload a PDF, ask questions in natural language, and get answers grounded
+in the document with page citations. If the document does not contain the
+answer, ChatPDF refuses instead of making one up.
 
-<a id="english"></a>
+上传 PDF，用自然语言提问，得到基于文档内容、带页码引用的回答。
+文档里没有的内容会直接拒答，不编造。
 
-## English
+## How to run / 运行方式
 
-Upload a PDF and ask questions about its content. ChatPDF extracts the text, embeds it into a vector index, retrieves the most relevant passages for each question, and generates an answer grounded in those passages — with the source chunks shown so every answer can be verified.
-
-![Python](https://img.shields.io/badge/Python-3.11-blue) ![Streamlit](https://img.shields.io/badge/Streamlit-UI-red) ![FAISS](https://img.shields.io/badge/FAISS-vector_search-green)
-
-## How It Works
-
-```
-PDF upload
-  -> text extraction (pdfplumber)
-  -> chunking
-  -> embeddings (SentenceTransformers)
-  -> vector index (FAISS)
-  -> semantic retrieval for each question
-  -> LLM answer grounded in retrieved chunks
-  -> answer + source chunks displayed
+```powershell
+uv sync
+# Put DEEPSEEK_API_KEY in .env / 在 .env 里填入 DEEPSEEK_API_KEY
+uv run streamlit run app.py
 ```
 
-This is a retrieval-augmented generation (RAG) pipeline: instead of asking the model to answer from memory, the relevant document passages are retrieved first and the model answers from them, which keeps answers accurate and traceable.
+## How it works / 工作流程
 
-## Features
+```
+PDF
+→ pdfplumber extracts text page by page        按页抽取文本
+→ chunking (500 chars, overlap 100,             分块（500 字，overlap 100，
+  snapped to sentence boundaries)                对齐句子边界）
+→ all-MiniLM-L6-v2 embeddings (384-dim)          向量化
+→ FAISS IndexFlatL2                             建索引
+→ question embedding → top-10 candidates        问题向量化，取 top-10 候选
+→ adjacent-chunk dedup → top-5                  相邻去重，保留 top-5
+→ threshold gate: best distance > 1.6           阈值门：最近距离 > 1.6
+  → refuse before calling the LLM                 直接拒答，不调 LLM
+→ DeepSeek generates answer with [p.N] citations  生成带页码引用的回答
+```
 
-- PDF upload and text extraction
-- Semantic search over document chunks (not just keyword matching)
-- Answers grounded in retrieved context, with source chunks displayed for transparency
-- Works with DeepSeek API (OpenAI-compatible)
+## Files / 文件说明
 
-## Tech Stack
-
-| Layer | Technology |
+| File | Purpose |
 |---|---|
-| UI | Streamlit |
-| PDF parsing | pdfplumber |
-| Embeddings | SentenceTransformers |
-| Vector search | FAISS |
-| LLM | DeepSeek API (deepseek-flash) / OpenAI SDK |
-| Package manager | uv |
+| `app.py` | Streamlit UI + LLM call. 界面和 LLM 调用 |
+| `rag.py` | Retrieval logic shared by app and eval: chunking, embedding, FAISS, `retrieve()`. 检索逻辑，app 与 eval 共用 |
+| `eval.py` | Retrieval evaluation: Hit@5, refusal accuracy, false refusals. 检索评估 |
+| `answer_eval.py` | Answer-quality evaluation: runs 10 questions through the full pipeline for manual judging. 回答质量评估 |
+| `eval_results.md` | Retrieval experiment log. 检索实验记录 |
+| `answer_eval.md` | Answer-quality results and findings. 回答质量结果 |
 
-## Quick Start
+## Key design decisions / 关键设计决策
 
-```bash
-git clone https://github.com/Waylon06/ChatPDF.git
-cd ChatPDF
-uv sync
-```
+- **Refusal threshold 1.6, calibrated on data.** In-document questions had
+  best distance ≤ 1.548, out-of-document ≥ 1.692. Refusal happens before
+  the LLM call, so the model cannot answer from its own knowledge.
+  阈值 1.6 由实测数据校准（文档内 ≤1.548，文档外 ≥1.692），
+  拒答发生在调 LLM 之前，防止模型用自己的知识编造。
+- **Top-5, not top-3.** The positional-encoding chunks ranked 5th/7th/8th
+  in the top-10 candidates, so top-3 missed them (Hit@3 6/7 → Hit@5 7/7).
+  返回 top-5 而非 top-3：positional encoding 的 chunk 排在第 5/7/8 名，
+  top-3 会漏掉。
+- **MiniLM kept over bge-small.** bge ranked slightly better but its
+  in/out-of-document distances overlapped, so no threshold could separate
+  them and refusal broke. 保留 MiniLM：bge 的文档内/外距离重叠，
+  阈值无法区分，拒答失效。
+- **Retrieval and answer quality measured separately.** `eval.py` isolates
+  retrieval (no LLM, no token cost); `answer_eval.py` measures what the
+  user actually sees. 检索质量和回答质量分开测：前者隔离变量、零成本，
+  后者测用户真正看到的。
 
-Create a `.env` file with your DeepSeek API key (get one at platform.deepseek.com):
+## Current results / 当前结果
 
-```env
-DEEPSEEK_API_KEY=your_deepseek_api_key
-```
+On "Attention Is All You Need" (10 questions: 7 in-document, 3 out):
 
-Run:
+- Retrieval: Hit@5 7/7, refusal accuracy 3/3, false refusals 0
+- Answer quality: 5 correct, 2 partial, 1 false refusal (purpose question),
+  3 correct refusals; citations correct wherever an answer was given
 
-```bash
-uv run streamlit run app.py
-```
+在 Attention 论文上（10 道题：7 道文档内，3 道文档外）：
+检索 Hit@5 7/7、拒答 3/3、误拒 0；回答质量 5 对、2 部分对、
+1 误拒（purpose 题）、3 拒答正确，有回答时引用页码均正确。
 
-## Roadmap
+## Known limitations / 已知局限
 
-- [ ] Multi-PDF support with per-document collections
-- [ ] Page-number citations for every answer
-- [ ] Conversation memory for follow-up questions
-- [ ] Smarter chunking (semantic / structure-aware)
-- [ ] Answer quality evaluation set (accuracy on known questions)
-- [ ] Online deployment
-
-## Author
-
-Waylon Wang — full-stack developer moving into AI application engineering.
-
----
-
-<a id="中文"></a>
-
-## 中文
-
-上传 PDF 并针对其内容提问。ChatPDF 提取文本、生成向量索引、为每个问题检索最相关的段落，再基于这些段落生成回答，并展示原文出处，答案可验证。
-
-### 工作原理
-
-```
-上传 PDF
-  -> 文本提取（pdfplumber）
-  -> 文本分块
-  -> 向量嵌入（SentenceTransformers）
-  -> 向量索引（FAISS）
-  -> 语义检索相关段落
-  -> LLM 基于检索内容回答
-  -> 展示答案 + 原文出处
-```
-
-这是检索增强生成（RAG）流程：不让模型凭记忆回答，而是先检索文档段落再作答，答案更准确、可追溯。
-
-### 功能
-
-- PDF 上传与文本提取
-- 文档分块语义搜索（不只是关键词匹配）
-- 回答基于检索上下文，并展示出处段落
-- 使用 DeepSeek API（OpenAI 兼容接口）
-
-### 快速开始
-
-```bash
-git clone https://github.com/Waylon06/ChatPDF.git
-cd ChatPDF
-uv sync
-uv run streamlit run app.py
-```
-
-运行前在 `.env` 中配置 `DEEPSEEK_API_KEY`（在 platform.deepseek.com 申请）。
-
-### 路线图
-
-- [ ] 多 PDF 支持
-- [ ] 答案页码引用
-- [ ] 对话记忆（追问）
-- [ ] 更智能的分块策略
-- [ ] 答案质量评估集
-- [ ] 在线部署
+- The purpose question is falsely refused at the generation layer;
+  diagnosis pending. purpose 题在生成层误拒，待诊断。
+- The prompt is duplicated in `app.py` and `answer_eval.py`; to be
+  extracted into `rag.py` once stable. prompt 在两处重复，稳定后抽到 rag.py。
+- Single PDF only, no persistence, not yet deployed.
+  只支持单个 PDF，无持久化，尚未部署。
