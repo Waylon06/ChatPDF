@@ -50,14 +50,18 @@ if question and pages:
         st.write("No relevant information found in the PDF for your question.")
     else:
 
-        relevant_chunks = [chunks[idx][1] for idx, _ in selected]
+        relevant_chunks = [f"[p.{chunks[idx][0]}] {chunks[idx][1]}" for idx, _ in selected]
+        context = "\n\n".join(relevant_chunks)
 
         prompt = f"""
-        Based on the PDF content below:
-        {' '.join(relevant_chunks)}
+        Answer the question based only on the PDF content below.
+        If the content does not contain the answer, say "The PDF does not mention this."
+        Cite the page number for each fact, like [p.5].
 
-        Answer this question:
-        {question}
+        PDF content:
+        {context}
+
+        Question: {question}
         """
         response = client.chat.completions.create(
             model="deepseek-flash",
