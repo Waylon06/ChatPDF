@@ -6,6 +6,7 @@ is comparable across parameter changes, and costs no API tokens.
 Run: uv run python eval.py <paper.pdf>
 """
 import sys
+import re
 from rag import (
     DISTANCE_THRESHOLD,
     create_faiss_index,

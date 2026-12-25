@@ -73,9 +73,15 @@ def process_pdf(pages):
             chunks.append((page_num, chunk))
     # encode() only accepts text, so extract the text part of each tuple.
     # `_` discards the page number here; it stays stored in `chunks`.
+    chunks = [(p, c) for p, c in chunks if not is_reference_chunk(c)]
     embeddings = embed_model.encode([c for _, c in chunks])
     return chunks, embeddings
 
+def is_reference_chunk(text):
+    """Reference-list chunks match questions topically (paper titles)
+    but contain no answers. arXiv mentions are dense there and absent
+    from body text in this corpus."""
+    return text.count("arXiv") >= 2
 
 def extract_text_from_pdf(file):
     # Return a list of (page_number, text) instead of one merged string:

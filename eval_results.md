@@ -70,3 +70,15 @@ Result: Hit@5 6/7 (purpose missed entirely, top-5 all references/
 acknowledgements), refusal 2/3 (France 1.594 < 1.6, no longer refused).
 Smaller chunks made reference chunks purer title lists, which match
 "purpose of this paper" topically even better. Rolled back to 500/100.
+
+## Experiment 3: filter reference-list chunks (kept)
+Signal check first: [n] citation density does not separate references
+from body (body chunk 12 has 3, table chunk 56 has 7). arXiv count
+does: every reference chunk has >=2, no body chunk has any.
+Filter in process_pdf before embedding (arXiv count >= 2 dropped,
+12 chunks). Result: Hit@5 7/7, refusal 3/3, false refusals 0, other
+9 questions unchanged; purpose top-5 [10,8,2,3,10] -> [8,2,3,6,1],
+best 1.548 -> 1.559, and answer_eval purpose flipped from false
+refusal to correct with [p.2] citation.
+Limitation: arXiv signal is corpus-specific; a PDF without arXiv
+references would not be filtered.
