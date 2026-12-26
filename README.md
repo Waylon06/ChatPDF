@@ -4,9 +4,11 @@ Upload a PDF, ask questions in natural language, and get answers grounded
 in the document with page citations. If the document does not contain the
 answer, ChatPDF refuses instead of making one up.
 
+![ChatPDF answering a BLEU-score question about the Attention paper with a page citation](docs/screenshot.jpg)
+
 [中文说明](README.zh-CN.md)
 
-## How to run
+## Run locally
 
 ```powershell
 uv sync
@@ -14,18 +16,33 @@ uv sync
 uv run streamlit run app.py
 ```
 
+## Run with Docker
+
+```bash
+docker build -t chatpdf .
+docker run --rm -p 8501:8501 -e DEEPSEEK_API_KEY=your_key chatpdf
+```
+
+Then open <http://localhost:8501>. The first start downloads the embedding
+model, so it can take a little while. The API key is passed at runtime and
+is not baked into the image.
+
+This Docker setup has been verified on a home server through 1Panel and
+Docker Compose on the local network. There is no public demo yet.
+
 ## How it works
 
-```
+```text
 PDF
 → pdfplumber extracts text page by page
 → chunking (500 chars, overlap 100, snapped to sentence boundaries)
+→ reference-list chunks filtered out before embedding
 → all-MiniLM-L6-v2 embeddings (384-dim)
 → FAISS IndexFlatL2
 → question embedding → top-10 candidates
 → adjacent-chunk dedup → top-5
 → threshold gate: best distance > 1.6 → refuse before calling the LLM
-→ DeepSeek generates answer with [p.N] citations
+→ DeepSeek generates an answer with [p.N] citations
 ```
 
 ## Files
@@ -33,11 +50,13 @@ PDF
 | File | Purpose |
 |---|---|
 | `app.py` | Streamlit UI + LLM call |
-| `rag.py` | Retrieval logic shared by app and eval: chunking, embedding, FAISS, `retrieve()` |
+| `rag.py` | Retrieval logic shared by app and eval: chunking, embedding, FAISS, `retrieve()`, `build_prompt()` |
 | `eval.py` | Retrieval evaluation: Hit@5, refusal accuracy, false refusals |
 | `answer_eval.py` | Answer-quality evaluation: runs 10 questions through the full pipeline for manual judging |
-| `eval_results.md` | Retrieval experiment log |
+| `eval_results.md` | Retrieval and prompt experiment log |
 | `answer_eval.md` | Answer-quality results and findings |
+| `Dockerfile` | Container image definition |
+| `requirements.txt` | Python dependencies exported from uv for Docker |
 
 ## Key design decisions
 
@@ -49,6 +68,12 @@ PDF
 - **MiniLM kept over bge-small.** bge ranked slightly better but its
   in/out-of-document distances overlapped, so no threshold could separate
   them and refusal broke.
+- **Reference chunks filtered before indexing.** Chunks with at least two
+  `arXiv` mentions were all reference-list noise in the test paper;
+  filtering them fixed the purpose question without hurting other results.
+- **Two layers of defence.** The distance gate guards refusal, while the
+  prompt guards answer quality. A partial-answer clause lets the model say
+  what the document does cover instead of refusing outright.
 - **Retrieval and answer quality measured separately.** `eval.py` isolates
   retrieval (no LLM, no token cost); `answer_eval.py` measures what the
   user actually sees.
@@ -58,13 +83,18 @@ PDF
 On "Attention Is All You Need" (10 questions: 7 in-document, 3 out):
 
 - Retrieval: Hit@5 7/7, refusal accuracy 3/3, false refusals 0
-- Answer quality: 5 correct, 2 partial, 1 false refusal (purpose question),
+- Answer quality: 7 correct, 1 partial, 0 false refusals,
   3 correct refusals; citations correct wherever an answer was given
 
 ## Known limitations
 
-- The purpose question is falsely refused at the generation layer;
-  diagnosis pending.
-- The prompt is duplicated in `app.py` and `answer_eval.py`; to be
-  extracted into `rag.py` once stable.
-- Single PDF only, no persistence, not yet deployed.
+- Single PDF only, with no persistence across restarts.
+- The 1.6 threshold was calibrated on one paper; other documents may need
+  recalibration.
+- The reference filter relies on `arXiv` mentions, so it may not help PDFs
+  whose references do not contain them.
+- Answer generation is not perfectly deterministic: the borderline purpose
+  question can still occasionally produce a refusal-style answer even though
+  the measured evaluation run had no false refusals.
+- A public deployment would need authentication and rate limiting, because
+  every question uses the owner's DeepSeek API quota.
