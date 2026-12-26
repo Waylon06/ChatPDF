@@ -27,6 +27,9 @@ client = OpenAI(
     base_url="https://api.deepseek.com",
 )
 
+# Cache by file content: same PDF asked twice reuses chunks + index
+# instead of re-embedding. cache_resource (not cache_data) because a
+# FAISS index is a shared resource object, not copyable data.
 @st.cache_resource
 def build_index(file_bytes):
     pages = extract_text_from_pdf(io.BytesIO(file_bytes))
@@ -37,7 +40,6 @@ def build_index(file_bytes):
 upload_file = st.file_uploader("Upload a PDF", type="pdf")
 
 pages = []
-relevant_chunks = []
 if upload_file:
     pages = extract_text_from_pdf(upload_file)
     st.write("File uploaded successfully")
