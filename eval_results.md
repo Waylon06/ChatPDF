@@ -82,3 +82,15 @@ best 1.548 -> 1.559, and answer_eval purpose flipped from false
 refusal to correct with [p.2] citation.
 Limitation: arXiv signal is corpus-specific; a PDF without arXiv
 references would not be filtered.
+
+## Experiment 4: partial-answer clause in prompt (kept)
+The grounded prompt was all-or-nothing (answer, or say "does not
+mention"), so the LLM refused whenever it was unsure: sqrt(d_k) was a
+false refusal with retrieval unchanged (best 0.789). Added one clause
+to build_prompt: if the content only partially answers, answer with
+what it does say and note what is missing instead of refusing.
+Result (answer_eval): 7 correct, 1 partial, 0 false refusals, refusal
+3/3. Refusal held because out-of-document questions are stopped by
+the distance gate before the LLM; loosening the prompt cannot leak
+them. Two layers, separate jobs: gate guards refusal, prompt guards
+answer quality.
