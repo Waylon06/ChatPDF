@@ -129,6 +129,9 @@ def retrieve(question, chunks, index, top_k=5):
 
 
 def build_prompt(question, selected, chunks):
+    """Single source of the grounded prompt, shared by app.py and
+    answer_eval.py so evaluation measures the prompt users actually get.
+    Each chunk is prefixed with its page so the LLM can cite [p.N]."""
     context = "\n\n".join(
         f"[p.{chunks[idx][0]}] {chunks[idx][1]}" for idx, _ in selected
     )
