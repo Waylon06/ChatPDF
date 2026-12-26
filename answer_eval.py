@@ -21,6 +21,7 @@ from rag import (
     extract_text_from_pdf,
     process_pdf,
     retrieve,
+    build_prompt,
 )
 
 load_dotenv()
@@ -39,16 +40,7 @@ def answer_question(question, chunks, index):
     context = "\n\n".join(
         f"[p.{chunks[idx][0]}] {chunks[idx][1]}" for idx, _ in selected
     )
-    prompt = f"""
-    Answer the question based only on the PDF content below.
-    If the content does not contain the answer, say "The PDF does not mention this."
-    Cite the page number for each fact, like [p.5].
-
-    PDF content:
-    {context}
-
-    Question: {question}
-    """
+    prompt = build_prompt(question, selected, chunks)
     response = client.chat.completions.create(
         model="deepseek-flash",
         messages=[{"role": "user", "content": prompt}],

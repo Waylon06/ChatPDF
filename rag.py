@@ -126,3 +126,20 @@ def retrieve(question, chunks, index, top_k=5):
             break
         selected.append(pair)
     return selected
+
+
+def build_prompt(question, selected, chunks):
+    context = "\n\n".join(
+        f"[p.{chunks[idx][0]}] {chunks[idx][1]}" for idx, _ in selected
+    )
+    prompt = f"""
+    Answer the question based only on the PDF content below.
+    If the content does not contain the answer, say "The PDF does not mention this."
+    Cite the page number for each fact, like [p.5].
+
+    PDF content:
+    {context}
+
+    Question: {question}
+    """
+    return prompt

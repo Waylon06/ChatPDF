@@ -2,6 +2,7 @@ import streamlit as st
 from openai import OpenAI
 from dotenv import load_dotenv
 import os
+import io
 
 
 from rag import (
@@ -9,7 +10,8 @@ from rag import (
     create_faiss_index,
     extract_text_from_pdf,
     process_pdf,
-    retrieve
+    retrieve,
+    build_prompt,
 )
 
 load_dotenv()
@@ -24,6 +26,13 @@ client = OpenAI(
     api_key=os.getenv("DEEPSEEK_API_KEY"),
     base_url="https://api.deepseek.com",
 )
+
+@st.cache_resource
+def build_index(file_bytes):
+    pages = extract_text_from_pdf(io.BytesIO(file_bytes))
+    chunks, embeddings = process_pdf(pages)
+    index = create_faiss_index(embeddings)
+    return chunks, index
 
 upload_file = st.file_uploader("Upload a PDF", type="pdf")
 
@@ -40,8 +49,7 @@ if question:
     st.write("Your question:", question)
 
 if question and pages:
-    chunks, chunk_embeddings = process_pdf(pages)
-    index = create_faiss_index(chunk_embeddings)
+    chunks, index = build_index(upload_file.getvalue())
 
     selected = retrieve(question, chunks, index)
 
@@ -49,20 +57,8 @@ if question and pages:
     if best_distance > DISTANCE_THRESHOLD:
         st.write("No relevant information found in the PDF for your question.")
     else:
+        prompt = build_prompt(question, selected, chunks)
 
-        relevant_chunks = [f"[p.{chunks[idx][0]}] {chunks[idx][1]}" for idx, _ in selected]
-        context = "\n\n".join(relevant_chunks)
-
-        prompt = f"""
-        Answer the question based only on the PDF content below.
-        If the content does not contain the answer, say "The PDF does not mention this."
-        Cite the page number for each fact, like [p.5].
-
-        PDF content:
-        {context}
-
-        Question: {question}
-        """
         response = client.chat.completions.create(
             model="deepseek-flash",
             messages=[
