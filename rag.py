@@ -134,7 +134,9 @@ def build_prompt(question, selected, chunks):
     )
     prompt = f"""
     Answer the question based only on the PDF content below.
-    If the content does not contain the answer, say "The PDF does not mention this."
+    If the content does not contain the answer, say "The PDF does not mention this.
+    If the content only partially answers the question, answer with what
+    it does say and note what is missing, instead of refusing."
     Cite the page number for each fact, like [p.5].
 
     PDF content:
