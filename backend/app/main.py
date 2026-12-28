@@ -1,12 +1,36 @@
 import io
+import os
 import uuid
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile, status
+from openai import OpenAI
+from pydantic import BaseModel, Field
+
+load_dotenv()
 
 app = FastAPI(title="Team Knowledge Assistant API")
 # Temporary in-memory store. PostgreSQL replaces this in the next stage;
 # restarting the API clears every uploaded document.
 DOCUMENTS: dict[str, dict] = {}
+
+class ChatRequest(BaseModel):
+    document_id: str
+    question: str = Field(min_length=1, max_length=2000)
+
+
+class Source(BaseModel):
+    chunk_id: int
+    page: int
+    distance: float
+    text: str
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    refused: bool
+    sources: list[Source]
+
 
 @app.get("/health")
 def health() -> dict[str, str]:
@@ -62,3 +86,58 @@ def list_documents() -> list[dict]:
         }
         for document in DOCUMENTS.values()
     ]
+
+@app.post("/chat", response_model=ChatResponse)
+def chat(request: ChatRequest) -> ChatResponse:
+    document = DOCUMENTS.get(request.document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    question = request.question.strip()
+    if not question:
+        raise HTTPException(status_code=422, detail="Question must not be blank.")
+
+    from rag import DISTANCE_THRESHOLD, build_prompt, retrieve
+
+    chunks = document["chunks"]
+    selected = retrieve(question, chunks, document["index"])
+    best_distance = float(selected[0][1]) if selected else float("inf")
+
+    if best_distance > DISTANCE_THRESHOLD:
+        return ChatResponse(
+            answer="The PDF does not mention this.",
+            refused=True,
+            sources=[],
+        )
+
+    api_key = os.getenv("DEEPSEEK_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="DEEPSEEK_API_KEY is not configured.")
+
+    prompt = build_prompt(question, selected, chunks)
+    client = OpenAI(api_key=api_key, base_url="https://api.deepseek.com")
+
+    try:
+        response = client.chat.completions.create(
+            model="deepseek-flash",
+            messages=[{"role": "user", "content": prompt}],
+            extra_body={"thinking": {"type": "disabled"}},
+        )
+    except Exception:
+        raise HTTPException(status_code=502, detail="The language model request failed.")
+
+    answer = response.choices[0].message.content
+    if not answer:
+        raise HTTPException(status_code=502, detail="The language model returned an empty answer.")
+
+    sources = [
+        Source(
+            chunk_id=int(idx),
+            page=chunks[idx][0],
+            distance=float(distance),
+            text=chunks[idx][1],
+        )
+        for idx, distance in selected
+    ]
+
+    return ChatResponse(answer=answer, refused=False, sources=sources)
