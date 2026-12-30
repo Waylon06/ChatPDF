@@ -1,0 +1,10 @@
+# CPU-only deployment dependencies for the Altare Sandbox.
+# Install CPU PyTorch first (see docs/altare-demo.md), otherwise pip may
+# pull the much larger CUDA build that does not fit the free disk quota.
+streamlit==1.68.0
+sentence-transformers==6.3.0
+faiss-cpu==1.16.1
+pdfplumber==0.11.11
+openai==3.72.0
+python-dotenv==1.2.4
+numpy==2.5.5

@@ -1,0 +1,7 @@
+[server]
+maxUploadSize = 10
+maxMessageSize = 20
+headless = true
+
+[browser]
+gatherUsageStats = false
