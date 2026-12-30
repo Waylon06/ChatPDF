@@ -8,6 +8,16 @@ answer, ChatPDF refuses instead of making one up.
 
 [中文说明](README.zh-CN.md)
 
+## Live demo
+
+**[Open the ChatPDF demo](https://sg-chatpdf-demo.go.altare.global)**
+
+The demo is password-protected to control API costs; access is available
+on request. It runs on an Altare Singapore Sandbox with layered limits:
+PDFs up to 10 MB / 100 pages, questions up to 500 characters, 20 paid
+questions per browser session per day and 100 across the whole demo per
+day. A custom domain, `chatpdf.wowaylon.com`, is being connected.
+
 ## Run locally
 
 ```powershell
@@ -28,7 +38,8 @@ model, so it can take a little while. The API key is passed at runtime and
 is not baked into the image.
 
 This Docker setup has been verified on a home server through 1Panel and
-Docker Compose on the local network. There is no public demo yet.
+Docker Compose on the local network. The public demo above runs the
+`deploy/altare-demo` branch on Altare instead.
 
 ## How it works
 
@@ -96,5 +107,6 @@ On "Attention Is All You Need" (10 questions: 7 in-document, 3 out):
 - Answer generation is not perfectly deterministic: the borderline purpose
   question can still occasionally produce a refusal-style answer even though
   the measured evaluation run had no false refusals.
-- A public deployment would need authentication and rate limiting, because
-  every question uses the owner's DeepSeek API quota.
+- The public demo is password-protected and rate-limited because every
+  question uses the owner's DeepSeek API quota; the daily caps can make
+  it unavailable once they are reached.

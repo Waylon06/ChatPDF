@@ -7,6 +7,15 @@
 
 [English](README.md)
 
+## 在线演示
+
+**[打开 ChatPDF 演示](https://sg-chatpdf-demo.go.altare.global)**
+
+演示站设有访问密码，用于控制 API 成本，可按需索取。它运行在
+Altare 新加坡 Sandbox 上，并设有多层限额：PDF 最大 10 MB /
+100 页，问题最长 500 字，每个浏览器会话每天 20 个付费问题，
+全站每天 100 个。自定义域名 `chatpdf.wowaylon.com` 正在绑定中。
+
 ## 本地运行
 
 ```powershell
@@ -26,7 +35,8 @@ docker run --rm -p 8501:8501 -e DEEPSEEK_API_KEY=your_key chatpdf
 可能需要等一会儿。API Key 在运行时注入，不会写进镜像。
 
 这套 Docker 部署已经在家庭服务器上通过 1Panel 和 Docker Compose
-在局域网内验证通过。暂时没有公开演示链接。
+在局域网内验证通过。上面的公开演示运行的是 Altare 上的
+`deploy/altare-demo` 分支。
 
 ## 工作流程
 
@@ -88,5 +98,5 @@ PDF
   不受益。
 - 回答生成并非完全确定：处于阈值边缘的 purpose 题偶尔仍可能
   产生拒答式回答，尽管实测评估那一轮没有误拒。
-- 如果公开部署，需要加身份验证和限流，因为每个问题都会消耗
-  部署者的 DeepSeek API 额度。
+- 公开演示设有访问密码和限流，因为每个问题都会消耗部署者的
+  DeepSeek API 额度；达到每日上限后当天可能无法继续提问。
