@@ -9,12 +9,12 @@
 
 ## 在线演示
 
-**[打开 ChatPDF 演示](https://sg-chatpdf-demo.go.altare.global)**
+**[打开 ChatPDF 演示](https://chatpdf.wowaylon.com)**
 
 演示站设有访问密码，用于控制 API 成本，可按需索取。它运行在
 Altare 新加坡 Sandbox 上，并设有多层限额：PDF 最大 10 MB /
 100 页，问题最长 500 字，每个浏览器会话每天 20 个付费问题，
-全站每天 100 个。自定义域名 `chatpdf.wowaylon.com` 正在绑定中。
+全站每天 100 个。
 
 ## 本地运行
 

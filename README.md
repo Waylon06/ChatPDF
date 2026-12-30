@@ -10,13 +10,13 @@ answer, ChatPDF refuses instead of making one up.
 
 ## Live demo
 
-**[Open the ChatPDF demo](https://sg-chatpdf-demo.go.altare.global)**
+**[Open the ChatPDF demo](https://chatpdf.wowaylon.com)**
 
 The demo is password-protected to control API costs; access is available
 on request. It runs on an Altare Singapore Sandbox with layered limits:
 PDFs up to 10 MB / 100 pages, questions up to 500 characters, 20 paid
 questions per browser session per day and 100 across the whole demo per
-day. A custom domain, `chatpdf.wowaylon.com`, is being connected.
+day.
 
 ## Run locally
 
