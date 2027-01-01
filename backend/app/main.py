@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile, status
 from openai import OpenAI
 from pydantic import BaseModel, Field
+from backend.db import list_documents_from_db, save_document
 
 load_dotenv()
 
@@ -61,6 +62,7 @@ async def upload_document(file: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=422, detail="No usable text chunks were found in this PDF.")
 
     document_id = str(uuid.uuid4())
+    save_document(document_id, file.filename, len(pages), chunks, embeddings)
     DOCUMENTS[document_id] = {
         "id": document_id,
         "filename": file.filename,
@@ -78,14 +80,7 @@ async def upload_document(file: UploadFile = File(...)) -> dict:
 
 @app.get("/documents")
 def list_documents() -> list[dict]:
-    return [
-        {
-            "id": document["id"],
-            "filename": document["filename"],
-            "chunk_count": len(document["chunks"]),
-        }
-        for document in DOCUMENTS.values()
-    ]
+    return list_documents_from_db()
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest) -> ChatResponse:
